@@ -4,6 +4,8 @@ from fastapi import FastAPI, Request
 
 from .db import create_pool
 
+from .tasks import router as tasks_router
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -19,3 +21,5 @@ app = FastAPI(title="CareCircle Lite", lifespan=lifespan)
 async def health(request: Request):
     await request.app.state.pool.fetchval("SELECT 1")
     return {"status": "ok"}
+
+app.include_router(tasks_router)
