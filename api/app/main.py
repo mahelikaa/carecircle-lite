@@ -6,6 +6,8 @@ from .db import create_pool
 
 from .tasks import router as tasks_router
 
+from .today import router as today_router
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -23,3 +25,4 @@ async def health(request: Request):
     return {"status": "ok"}
 
 app.include_router(tasks_router)
+app.include_router(today_router)

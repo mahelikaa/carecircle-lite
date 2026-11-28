@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, Field
@@ -30,3 +30,11 @@ class TaskUpdate(BaseModel):
 
 class TaskComplete(BaseModel):
     completed_by: int
+
+class TodayResponse(BaseModel):
+    date: date
+    timezone: str
+    now: datetime
+    overdue: list[Task]
+    due: list[Task]
+    done: list[Task]

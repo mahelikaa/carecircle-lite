@@ -1,0 +1,56 @@
+from datetime import datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+from fastapi import APIRouter, Request
+
+from .models import Task, TodayResponse
+from .tasks import RECIPIENT_ID, TASK_SELECT
+
+router = APIRouter(tags=["today"])
+
+
+def day_bounds(now: datetime, tz: ZoneInfo) -> tuple[datetime, datetime]:
+    """Start and end of the local calendar day that contains `now`."""
+    local_date = now.astimezone(tz).date()
+    start = datetime.combine(local_date, time.min, tzinfo=tz)
+    return start, start + timedelta(days=1)
+
+
+def group_tasks(tasks: list[Task], now: datetime) -> dict[str, list[Task]]:
+    """Split tasks into overdue / due / done. Overdue is computed, never stored."""
+    groups: dict[str, list[Task]] = {"overdue": [], "due": [], "done": []}
+    for task in tasks:
+        if task.status == "done":
+            groups["done"].append(task)
+        elif task.due_at < now:
+            groups["overdue"].append(task)
+        else:
+            groups["due"].append(task)
+    return groups
+
+
+@router.get("/today", response_model=TodayResponse)
+async def get_today(request: Request):
+    pool = request.app.state.pool
+    tz_name = await pool.fetchval(
+        "SELECT timezone FROM care_recipient WHERE id = $1", RECIPIENT_ID
+    )
+    tz = ZoneInfo(tz_name)
+    now = datetime.now(timezone.utc)
+    start, end = day_bounds(now, tz)
+
+    #everything due today, plus anything from earlier days that is still pending
+    rows = await pool.fetch(
+        TASK_SELECT
+        + """
+        WHERE t.care_recipient_id = $1
+          AND ((t.due_at >= $2 AND t.due_at < $3)
+               OR (t.status = 'pending' AND t.due_at < $2))
+        ORDER BY t.due_at
+        """,
+        RECIPIENT_ID, start, end,
+    )
+    tasks = [Task(**dict(r)) for r in rows]
+    return TodayResponse(
+        date=start.date(), timezone=tz_name, now=now, **group_tasks(tasks, now)
+    )
