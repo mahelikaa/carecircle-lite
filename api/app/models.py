@@ -23,3 +23,8 @@ class Task(BaseModel):
     completed_by: int | None
     completed_by_name: str | None
     completed_at: datetime | None
+class TaskUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    category: Category | None = None
+    due_at: AwareDatetime | None = None
+    

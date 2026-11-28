@@ -1,6 +1,6 @@
-from fastapi import APIRouter, Request, status
+from fastapi import APIRouter, HTTPException, Request, status
 
-from .models import Task, TaskCreate
+from .models import Task, TaskCreate, TaskUpdate
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
@@ -36,3 +36,23 @@ async def list_tasks(request: Request):
         RECIPIENT_ID,
     )
     return [Task(**dict(r)) for r in rows]
+
+@router.patch("/{task_id}", response_model=Task)
+async def update_task(task_id: int, body: TaskUpdate, request: Request):
+    pool = request.app.state.pool
+    updated_id = await pool.fetchval(
+        """
+        UPDATE task SET
+            title      = COALESCE($2, title),
+            category   = COALESCE($3, category),
+            due_at     = COALESCE($4, due_at),
+            updated_at = now()
+        WHERE id = $1 AND care_recipient_id = $5
+        RETURNING id
+        """,
+        task_id, body.title, body.category, body.due_at, RECIPIENT_ID,
+    )
+    if updated_id is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    row = await pool.fetchrow(TASK_SELECT + " WHERE t.id = $1", task_id)
+    return Task(**dict(row))
