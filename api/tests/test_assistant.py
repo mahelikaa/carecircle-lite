@@ -55,6 +55,15 @@ def test_answer_names_the_overdue_task_and_who_did_what():
     assert "Ravi did Morning tablet at 9:05 am" in answer
 
 
+def test_answer_gives_the_date_for_a_task_carried_over_from_yesterday():
+    yesterday_evening = datetime(2026, 11, 27, 22, 47, tzinfo=IST)
+    today = TODAY.model_copy(
+        update={"overdue": [make_task(4, "Eye drops", yesterday_evening)]}
+    )
+    answer = build_answer("Did Mum miss anything?", today)
+    assert answer == "Overdue: Eye drops (27 Nov, 10:47 pm)."
+
+
 async def test_stream_sends_the_answer_and_logs_the_interaction(client, pool, monkeypatch):
     monkeypatch.setattr(assistant, "WORD_DELAY_SECONDS", 0)
     due_at = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()

@@ -1,7 +1,7 @@
 import asyncio
 import json
 import time
-from datetime import datetime
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Query, Request
@@ -37,19 +37,26 @@ def clock(moment: datetime, tz: ZoneInfo) -> str:
     return f"{hour}{minutes} {'am' if local.hour < 12 else 'pm'}"
 
 
-def task_list(tasks: list[Task], tz: ZoneInfo) -> str:
-    return ", ".join(f"{t.title} ({clock(t.due_at, tz)})" for t in tasks)
+def due_label(moment: datetime, tz: ZoneInfo, today: date) -> str:
+    local = moment.astimezone(tz)
+    if local.date() == today:
+        return clock(moment, tz)
+    return f"{local.day} {local:%b}, {clock(moment, tz)}"
+
+
+def task_list(tasks: list[Task], tz: ZoneInfo, today: date) -> str:
+    return ", ".join(f"{t.title} ({due_label(t.due_at, tz, today)})" for t in tasks)
 
 
 def build_answer(question: str, today: TodayResponse) -> str:
     tz = ZoneInfo(today.timezone)
     overdue = (
-        f"Overdue: {task_list(today.overdue, tz)}."
+        f"Overdue: {task_list(today.overdue, tz, today.date)}."
         if today.overdue
         else "Nothing is overdue."
     )
     due = (
-        f"Still to do today: {task_list(today.due, tz)}."
+        f"Still to do today: {task_list(today.due, tz, today.date)}."
         if today.due
         else "Nothing else is due today."
     )

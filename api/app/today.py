@@ -39,13 +39,14 @@ async def load_today(pool: asyncpg.Pool) -> TodayResponse:
     now = datetime.now(timezone.utc)
     start, end = day_bounds(now, tz)
 
-    #everything due today, plus anything from earlier days that is still pending
+    #everything due today, anything from earlier days still pending, and anything completed today
     rows = await pool.fetch(
         TASK_SELECT
         + """
         WHERE t.care_recipient_id = $1
           AND ((t.due_at >= $2 AND t.due_at < $3)
-               OR (t.status = 'pending' AND t.due_at < $2))
+               OR (t.status = 'pending' AND t.due_at < $2)
+               OR (t.status = 'done' AND t.completed_at >= $2 AND t.completed_at < $3))
         ORDER BY t.due_at
         """,
         RECIPIENT_ID, start, end,
