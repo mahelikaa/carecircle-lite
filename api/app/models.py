@@ -32,9 +32,15 @@ class TaskComplete(BaseModel):
     completed_by: int
 
 class TodayResponse(BaseModel):
+    recipient_name: str
     date: date
     timezone: str
     now: datetime
     overdue: list[Task]
     due: list[Task]
     done: list[Task]
+
+
+class FamilyMember(BaseModel):
+    id: int
+    name: str

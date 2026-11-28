@@ -4,8 +4,9 @@ from fastapi import FastAPI, Request
 
 from .db import create_pool
 
+from .assistant import router as assistant_router
+from .family import router as family_router
 from .tasks import router as tasks_router
-
 from .today import router as today_router
 
 
@@ -26,3 +27,5 @@ async def health(request: Request):
 
 app.include_router(tasks_router)
 app.include_router(today_router)
+app.include_router(family_router)
+app.include_router(assistant_router)

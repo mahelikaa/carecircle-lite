@@ -1,6 +1,7 @@
 from datetime import datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+import asyncpg
 from fastapi import APIRouter, Request
 
 from .models import Task, TodayResponse
@@ -29,12 +30,11 @@ def group_tasks(tasks: list[Task], now: datetime) -> dict[str, list[Task]]:
     return groups
 
 
-@router.get("/today", response_model=TodayResponse)
-async def get_today(request: Request):
-    pool = request.app.state.pool
-    tz_name = await pool.fetchval(
-        "SELECT timezone FROM care_recipient WHERE id = $1", RECIPIENT_ID
+async def load_today(pool: asyncpg.Pool) -> TodayResponse:
+    recipient = await pool.fetchrow(
+        "SELECT name, timezone FROM care_recipient WHERE id = $1", RECIPIENT_ID
     )
+    tz_name = recipient["timezone"]
     tz = ZoneInfo(tz_name)
     now = datetime.now(timezone.utc)
     start, end = day_bounds(now, tz)
@@ -52,5 +52,14 @@ async def get_today(request: Request):
     )
     tasks = [Task(**dict(r)) for r in rows]
     return TodayResponse(
-        date=start.date(), timezone=tz_name, now=now, **group_tasks(tasks, now)
+        recipient_name=recipient["name"],
+        date=start.date(),
+        timezone=tz_name,
+        now=now,
+        **group_tasks(tasks, now),
     )
+
+
+@router.get("/today", response_model=TodayResponse)
+async def get_today(request: Request):
+    return await load_today(request.app.state.pool)
