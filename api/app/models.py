@@ -27,4 +27,6 @@ class TaskUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     category: Category | None = None
     due_at: AwareDatetime | None = None
-    
+
+class TaskComplete(BaseModel):
+    completed_by: int
