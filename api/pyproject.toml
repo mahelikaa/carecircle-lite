@@ -1,0 +1,9 @@
+[project]
+name = "carecircle-api"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "asyncpg>=0.32.0",
+    "fastapi>=0.165.0",
+    "uvicorn[standard]>=0.55.0",
+]
