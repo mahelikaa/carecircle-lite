@@ -244,6 +244,40 @@ select:focus-visible {
   color: var(--text);
 }
 
+fieldset.field {
+  margin: 0 0 12px;
+  padding: 0;
+  border: none;
+}
+
+fieldset.field legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.choice {
+  padding: 0 10px;
+  border: 2px solid var(--border);
+  background: #fff;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.choice.selected {
+  border-color: var(--primary);
+  background: #eef4ff;
+  color: var(--primary);
+  font-weight: 700;
+}
+
 .row {
   display: flex;
   gap: 8px;

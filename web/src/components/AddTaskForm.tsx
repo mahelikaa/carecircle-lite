@@ -6,7 +6,7 @@ import { nextFullHour, todayAt } from '../time'
 const CATEGORIES: { value: Category; label: string }[] = [
   { value: 'medicine', label: '💊 Medicine' },
   { value: 'appointment', label: '🩺 Appointment' },
-  { value: 'call', label: '📞 Check-in call' },
+  { value: 'call', label: '📞 Call' },
   { value: 'other', label: '📝 Other' },
 ]
 
@@ -53,20 +53,23 @@ export default function AddTaskForm({ onAdd }: Props) {
             required
           />
         </div>
-        <div className="field">
-          <label htmlFor="task-category">Type</label>
-          <select
-            id="task-category"
-            value={category}
-            onChange={(e) => setCategory(e.target.value as Category)}
-          >
+        <fieldset className="field">
+          <legend>Type</legend>
+          <div className="choices" role="radiogroup">
             {CATEGORIES.map((c) => (
-              <option key={c.value} value={c.value}>
+              <button
+                key={c.value}
+                type="button"
+                role="radio"
+                aria-checked={category === c.value}
+                className={category === c.value ? 'choice selected' : 'choice'}
+                onClick={() => setCategory(c.value)}
+              >
                 {c.label}
-              </option>
+              </button>
             ))}
-          </select>
-        </div>
+          </div>
+        </fieldset>
         <div className="field">
           <label htmlFor="task-time">Time</label>
           <input
